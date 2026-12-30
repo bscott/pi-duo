@@ -21,6 +21,30 @@
 	justify-content: center;
 	font-size: 15px;
 }
+.control:not([data-duo-manual]) {
+	position: relative;
+	inline-size: 44px;
+	block-size: 44px;
+	padding: 0;
+}
+.control > svg {
+	inline-size: 21px;
+	block-size: 21px;
+}
+.badge {
+	position: absolute;
+	top: 1px;
+	right: 0;
+	min-inline-size: 16px;
+	padding-inline: 3px;
+	line-height: 16px;
+	font-weight: 650;
+	font-size: 11px;
+	border-radius: 10px;
+	color: var(--semantic-color-background-canvas);
+	background: var(--semantic-color-icon-warning);
+	box-shadow: 0 0 0 2px var(--semantic-color-background-canvas);
+}
 .control[aria-pressed="true"],
 .control[aria-expanded="true"],
 .control:active,
@@ -30,7 +54,7 @@
 }
 .name {
 	display: block;
-	max-width: 22vw;
+	max-width: 100%;
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	overflow: hidden;
@@ -153,6 +177,35 @@ html[data-duo="wide"] [data-frame]:has([data-coding-app="desktop"]) {
 }
 html[data-duo] [data-frame]:has([data-coding-app]) [data-title-bar] {
 	--bar-gap: 4px;
+}
+/* Keep the tools anchored beside the account. Only the noninteractive title moves
+ * ahead of them. Leave Pi's minimum band width free for Chat, + and the tab menu. */
+html[data-duo="wide"] [data-frame]:has([data-duo-focus][data-coding-area="transcript"]) > [data-top-bar="row"] {
+	padding-left: max(204px, calc(5 * var(--semantic-dimension-size-large) + 4px));
+}
+html[data-duo="wide"] [data-top-bar="row"]:has([data-duo-switch]) > [data-title-bar-slot="title"] {
+	order: -1;
+	flex: 1 1 0;
+	max-inline-size: none;
+}
+html[data-duo="wide"] [data-top-bar="row"]:has([data-duo-info]) :is([data-account], [data-plugins-link]) {
+	min-block-size: 44px;
+}
+/* Compact routine update notices only; failures, policy and restart alerts keep their explanations. */
+html[data-duo="wide"] [data-top-bar="row"]:has([data-duo-info])
+	[data-plugins-link]:has(:is([data-plugins-chip="changed"], [data-plugins-chip="updates"])) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: 44px;
+	inline-size: 44px;
+	padding: 0;
+}
+html[data-duo="wide"]
+	[data-top-bar="row"]:has([data-duo-info])
+	:is([data-plugins-chip="changed"], [data-plugins-chip="updates"])
+	> span:not([data-plugins-count]) {
+	display: none;
 }
 html[data-duo] [data-frame]:has([data-coding-app]) [data-title-bar] button,
 html[data-duo]

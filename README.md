@@ -20,11 +20,11 @@ Keep the checkout in place. Open **Coding** on the unfolded screen. If the windo
 | Control | Action |
 | --- | --- |
 | **☰** | Open sessions. You can also swipe in from the left where Safari allows it. |
-| **Activity** or graph icon | See agent status, open a subagent or choose a session tool. |
-| **Focus** | Give the conversation the whole pane without closing other tabs. |
-| **Split** | Restore the other panes. Pi's placement rules still apply, so terminals may open below chat. |
-| **Model** | Show or hide Pi's model picker, reasoning level and usage. |
-| Calendar count | Open Review if the optional `bscott.reminders` plugin has due items. |
+| Graph (Activity) | See agent status, open a subagent or choose a session tool. |
+| Diagonal arrows (Focus) | Give the conversation the whole pane without closing other tabs. |
+| Two columns (Split) | Restore the other panes. Pi's placement rules still apply, so terminals may open below chat. |
+| Sliders (Model) | Show or hide Pi's model picker, reasoning level and usage. |
+| Calendar with count | Open Review if the optional `bscott.reminders` plugin has due items. |
 
 In landscape, the start screen and Focus composer use the width below the status indicators. Headers and scrolling messages stay inset. With the keyboard open or several panes visible, the entire layout stays inset. Windows already narrowed by iOS don't need a second gutter.
 

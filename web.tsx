@@ -3,9 +3,11 @@ import {
 	CalendarMonthIcon,
 	MenuIcon,
 	MonitoringIcon,
+	OpenInFullIcon,
 	pageHold,
 	plugin,
 	useLocate,
+	ViewColumn2Icon,
 } from "@earendil-works/pi-roam/v1/web";
 import { TitleBarItem, TitleBarTitle } from "@earendil-works/pi-roam/v1/web/chrome";
 import {
@@ -34,6 +36,7 @@ function Commands(props: SideCommandsProps<undefined>) {
 				<button
 					className={css.control}
 					aria-label="Open activity"
+					title="Open activity"
 					data-duo-activity-tab=""
 					type="button"
 					onClick={() => props.open()}
@@ -87,6 +90,8 @@ function Switch({ session, conversation, open }: SideCommandsProps<undefined>) {
 		return () => area?.removeAttribute("data-duo-focus");
 	}, [split, current, session]);
 	if (!current) return null;
+	const label = split ? "Focus on chat" : extra ? "Restore split view" : "Open activity";
+	const ActionIcon = split ? OpenInFullIcon : extra ? ViewColumn2Icon : MonitoringIcon;
 	function toggle() {
 		if (split) {
 			chat?.(conversation);
@@ -97,19 +102,37 @@ function Switch({ session, conversation, open }: SideCommandsProps<undefined>) {
 	return (
 		<>
 			{location.kind === "ready" && location.placement === "workspace" && (
-				<TitleBarTitle title={<span className={css.name}>{location.row.name}</span>} />
+				<TitleBarTitle
+					title={
+						<span className={css.name} title={location.row.name} data-duo-title="">
+							{location.row.name}
+						</span>
+					}
+				/>
 			)}
 			{extra && (
 				<TitleBarItem id="bscott.duo.activity">
-					<button type="button" className={css.control} aria-label="Open activity" onClick={() => open()}>
+					<button
+						type="button"
+						className={css.control}
+						aria-label="Open activity"
+						title="Open activity"
+						onClick={() => open()}
+					>
 						<MonitoringIcon />
 					</button>
 				</TitleBarItem>
 			)}
 			<TitleBarItem id="bscott.duo.split">
-				<button type="button" data-duo-switch="" className={css.control} onClick={toggle}>
-					{!extra && <MonitoringIcon />}
-					{split ? "Focus" : extra ? "Split" : "Activity"}
+				<button
+					type="button"
+					data-duo-switch=""
+					aria-label={label}
+					title={label}
+					className={css.control}
+					onClick={toggle}
+				>
+					<ActionIcon aria-hidden="true" />
 				</button>
 			</TitleBarItem>
 		</>
@@ -220,6 +243,7 @@ function Tools({ mode }: { mode: "compact" | "wide" | "portrait" }) {
 						data-duo-menu=""
 						type="button"
 						aria-label="Sessions"
+						title="Sessions"
 						aria-expanded={drawer}
 						onClick={() => show(!drawer)}
 					>
@@ -232,9 +256,21 @@ function Tools({ mode }: { mode: "compact" | "wide" | "portrait" }) {
 					type="button"
 					aria-expanded={details}
 					aria-label="Model, reasoning and usage"
+					title="Model, reasoning and usage"
 					onClick={() => expand(!details)}
 				>
-					Model
+					<svg
+						viewBox="0 0 24 24"
+						stroke="currentColor"
+						fill="none"
+						strokeWidth="1.8"
+						strokeLinecap="round"
+						aria-hidden="true"
+					>
+						<path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
+						<circle cx="9" cy="7" r="3" />
+						<circle cx="15" cy="17" r="3" />
+					</svg>
 				</button>
 				{due && (
 					<button
@@ -242,10 +278,13 @@ function Tools({ mode }: { mode: "compact" | "wide" | "portrait" }) {
 						data-duo-due=""
 						type="button"
 						aria-label={`${due} due · Review reminders`}
+						title={`${due} due · Review reminders`}
 						onClick={() => document.querySelector<HTMLButtonElement>(notice)?.click()}
 					>
-						<CalendarMonthIcon />
-						{due}
+						<CalendarMonthIcon aria-hidden="true" />
+						<span className={css.badge} aria-hidden="true">
+							{Number(due) > 9 ? "9+" : due}
+						</span>
 					</button>
 				)}
 			</div>

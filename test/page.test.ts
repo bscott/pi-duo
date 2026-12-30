@@ -51,7 +51,27 @@ it("touch landscape: drawer, native model controls, reminders, split/focus, keyb
 		);
 		await b.wait(`document.querySelector('[data-duo-due]')`);
 		await yes(`${box('aside[aria-label="Due reminders"]')}.width===0`);
+		// Simulate Pi's desktop update link alongside the real title and the due badge.
+		await b.evaluate(`(()=>{
+ const link=document.createElement('a');link.href='#';link.dataset.pluginsLink='';link.setAttribute('aria-labelledby','update-label');
+ link.innerHTML='<output id="update-label" aria-live="polite" aria-label="1 plugin changed" data-plugins-chip="changed"><svg style="display:block" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="orange" stroke-width="2"><circle cx="10" cy="10" r="8"/><path d="m6 10 3 3 5-6"/></svg><span>1 plugin changed</span></output>';
+ document.querySelector('[data-title-bar-slot=end]').prepend(link);
+ })()`);
+		await b.settled("[data-plugins-link]");
 		await shot("focus");
+		const title = box("[data-title-bar-slot=title]");
+		await yes(
+			`${title}.width>=310 && ${title}.right<=${box("[data-duo-switch]")}.left && ${box("[data-title-bar-slot=end]")}.right<=867`,
+		);
+		await yes(
+			`!!document.querySelector('[data-title-row=up]') && ${box("[data-plugins-chip] span")}.width===0 && ${box("[data-plugins-link]")}.width>=44`,
+		);
+		await yes(
+			`['switch','menu','info','due'].every(key=>{const el=document.querySelector('[data-duo-'+key+']'); const {height,width}=el.getBoundingClientRect();return el.querySelector('svg') && el.ariaLabel && height>=44 && width>=44 && width<=48;})`,
+		);
+		await yes(`document.querySelector('[data-duo-switch]').ariaLabel==='Open activity'`);
+		await b.evaluate(`document.querySelector('[data-plugins-link]').remove()`);
+
 		await yes(
 			`${box("[data-transcript-scroller]")}.right<=867 && ${field}.width>880 && ${field}.right>900 && ${field}.top>220`,
 		);
@@ -66,10 +86,12 @@ it("touch landscape: drawer, native model controls, reminders, split/focus, keyb
 		await b.click("[data-duo-switch]");
 		await b.wait(`document.querySelector('[data-duo-activity]')`);
 		await shot("split");
+		await yes(`document.querySelector('[data-duo-switch]').ariaLabel==='Focus on chat'`);
 		await yes(`${box("[data-duo-activity]")}.right<=867 && ${frame}.right===867`);
 		await yes(`${chat}.width>400 && ${chat}.width<600 && ${box("[data-duo-activity]")}.width>250`);
 		await b.click("[data-duo-switch]");
 		await b.wait(`document.querySelector('[data-duo-focus][data-coding-area=transcript]')`);
+		await yes(`document.querySelector('[data-duo-switch]').ariaLabel==='Restore split view'`);
 		await yes(`${chat}.width>=865 && ${box("[data-duo-activity]")}.width===0`);
 		await b.click("[data-duo-switch]");
 		await yes(`${box("[data-duo-activity]")}.width>250`);
