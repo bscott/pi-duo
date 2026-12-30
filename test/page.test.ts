@@ -64,7 +64,7 @@ it("touch landscape: drawer, native model controls, split/focus, keyboard, rotat
 		await yes(`${chat}.width>400 && ${chat}.width<600 && ${box("[data-duo-activity]")}.width>250`);
 		await b.click("[data-duo-switch]");
 		await b.wait(`document.querySelector('[data-duo-focus][data-coding-area=transcript]')`);
-		await yes(`document.querySelector('[data-duo-switch]').ariaLabel==='Restore split view'`);
+		await yes(`document.querySelector('[data-duo-switch]').ariaLabel==='Show 1 hidden tab'`);
 		await yes(`${chat}.width>=865 && ${box("[data-duo-activity]")}.width===0`);
 		await b.click("[data-duo-switch]");
 		await yes(`${box("[data-duo-activity]")}.width>250`);
@@ -240,6 +240,70 @@ it("header: leave room for the session title with and without optional notices",
 		await b.wait(`!document.querySelector('[data-duo-due]')`);
 		await b.settled("[data-title-bar-slot=title]");
 		assert.equal(await b.evaluate(`${title}.width`), standaloneWidth);
+		assert.deepEqual(server.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("panes beside the chat come back after reopening, hidden tabs are counted, fields never zoom the page", async (t) => {
+	const page = await openPage({ plugins: await plugins(t), as: owner, viewport: wide, colorScheme: "dark" }, context);
+	const { browser: b, server } = page;
+	try {
+		const { pi, workspace, session } = await setup(server, page.as);
+		await b.call("Page.addScriptToEvaluateOnNewDocument", {
+			source: `Object.defineProperty(navigator,'standalone',{value:true})`,
+		});
+		const url = `/w/${pi}/${workspace}/${session}`;
+		const ready = `document.querySelector('[data-duo-switch]') && document.querySelector('[data-composer-send]')`;
+		const label = (text: string) =>
+			`document.querySelector('[data-duo-switch]')?.ariaLabel===${JSON.stringify(text)}`;
+		const yes = async (expression: string) => assert.equal(await b.evaluate(expression), true, expression);
+		await page.open(url);
+		await b.wait(ready);
+		await yes(`!document.querySelector('[data-duo-hidden]')`);
+		await b.click("[data-duo-switch]");
+		await b.wait(`document.querySelector('[data-duo-activity]')`);
+
+		// Left beside the chat, it is there again.
+		await page.open(url);
+		await b.wait(`${ready} && ${label("Focus on chat")}`);
+		await b.wait(`document.querySelector('[data-duo-activity]')?.getBoundingClientRect().width>250`);
+		await yes(`!document.querySelector('[data-duo-hidden]')`);
+
+		// Sent away, it stays away, and the button says so.
+		await b.click("[data-duo-switch]");
+		await b.wait(label("Show 1 hidden tab"));
+		await yes(`document.querySelector('[data-duo-hidden]').innerText.trim()==='1'`);
+		if (process.env.DUO_SHOTS) await b.screenshot(`${process.env.DUO_SHOTS}/hidden.png`);
+		await page.open(url);
+		await b.wait(`${ready} && ${label("Show 1 hidden tab")}`);
+		await yes(`(document.querySelector('[data-duo-activity]')?.getBoundingClientRect().width ?? 0)===0`);
+		await b.click("[data-duo-switch]");
+		await b.wait(`document.querySelector('[data-duo-activity]')?.getBoundingClientRect().width>250`);
+
+		// Another plugin's small field, far down in its pane.
+		await b.evaluate(`(()=>{const style=document.createElement('style');style.textContent='#probe textarea,#probe select,#probe input{font:13px system-ui}';document.head.append(style);
+			const div=document.createElement('div');div.id='probe';div.innerHTML='<div style="height:420px"></div><textarea rows="4"></textarea><select><option>a</option></select><input><div style="height:600px"></div>';document.querySelector('[data-duo-activity]').prepend(div)})()`);
+		await yes(
+			`['textarea','select','input'].every(q=>parseFloat(getComputedStyle(document.querySelector('#probe '+q)).fontSize)>=16)`,
+		);
+		const field = box("#probe textarea");
+		await b.evaluate(
+			`document.querySelector('#probe textarea').focus({preventScroll:true});Object.defineProperty(visualViewport,'height',{value:318,configurable:true});visualViewport.dispatchEvent(new Event('resize'))`,
+		);
+		await b.wait(`${field}.bottom<=318 && ${field}.top>=92`);
+		if (process.env.DUO_SHOTS) await b.screenshot(`${process.env.DUO_SHOTS}/typing.png`);
+		await b.evaluate(
+			`document.activeElement.blur();delete visualViewport.height;visualViewport.dispatchEvent(new Event('resize'))`,
+		);
+
+		// Zoomed by hand, the window reports only what it shows: the layout must not fall apart.
+		await b.evaluate(
+			`Object.defineProperty(visualViewport,'scale',{value:1.23,configurable:true});Object.defineProperty(window,'innerWidth',{value:773,configurable:true});Object.defineProperty(window,'innerHeight',{value:318,configurable:true});window.dispatchEvent(new Event('resize'));visualViewport.dispatchEvent(new Event('resize'))`,
+		);
+		await b.evaluate("new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))");
+		await yes(`document.documentElement.dataset.duo==='wide' && ${rail}.width===0`);
 		assert.deepEqual(server.errors, []);
 	} finally {
 		await page.close(context);

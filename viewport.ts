@@ -2,13 +2,19 @@ import { bool } from "@earendil-works/pi-roam/v1";
 import { plugin, usePageSlot } from "@earendil-works/pi-roam/v1/web";
 import { useSyncExternalStore } from "react";
 
-const manual = plugin("bscott.duo").pageSlot("manual", { initial: false, stored: { version: 1, schema: bool() } });
+const duo = plugin("bscott.duo");
+const manual = duo.pageSlot("manual", { initial: false, stored: { version: 1, schema: bool() } });
+/** Whether other panes were last wanted beside the chat: a reopened app shows them again. */
+export const beside = duo.pageSlot("beside", { initial: false, stored: { version: 1, schema: bool() } });
 
 // A standalone WebKit window may keep the cover display's screen metrics after unfolding.
 // Match the actual viewport first. Use screen dimensions only as a positive hint, never a veto.
 function current() {
-	const w = window.innerWidth,
-		h = window.innerHeight;
+	// A zoomed iPhone reports the part it shows. The window is still as large as before.
+	const zoomed = (window.visualViewport?.scale ?? 1) > 1.02;
+	const layout = document.documentElement;
+	const w = zoomed ? Math.max(window.innerWidth, layout.clientWidth) : window.innerWidth,
+		h = zoomed ? Math.max(window.innerHeight, layout.clientHeight) : window.innerHeight;
 	const standalone =
 		("standalone" in navigator && navigator.standalone === true) ||
 		matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
@@ -82,7 +88,17 @@ export function trackKeyboard() {
 			root.setAttribute("data-duo-keyboard", "");
 			root.style.setProperty("--duo-height", `${visual.height}px`);
 			root.style.setProperty("--duo-top", `${visual.offsetTop}px`);
+			requestAnimationFrame(reveal);
 		} else clear();
+	}
+	// The page just got shorter: bring what is being typed in back above the keyboard.
+	function reveal() {
+		const field = document.activeElement?.closest("[contenteditable=true],textarea,input");
+		if (!visual || !field || !root.hasAttribute("data-duo-keyboard")) return;
+		const { top, bottom } = field.getBoundingClientRect();
+		const end = visual.offsetTop + visual.height;
+		// Under the title bar and the tabs counts as hidden too.
+		if (bottom > end - 8 || top < visual.offsetTop + 96) field.scrollIntoView({ block: "center" });
 	}
 	function clear() {
 		root.removeAttribute("data-duo-keyboard");

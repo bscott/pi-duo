@@ -93,6 +93,20 @@
 	margin-left: auto;
 }
 
+.hidden {
+	background: var(--semantic-color-text-primary);
+}
+
+/* iPhones zoom the whole page into any field with letters under 16px, in any plugin's pane.
+ * A terminal's own hidden field stays as its emulator measured it. */
+html[data-duo]
+:is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])):not(
+	.xterm-helper-textarea
+) {
+	/* biome-ignore lint/complexity/noImportantStyles: a plugin's own rule for its pane must not win here. */
+	font-size: max(16px, 1rem) !important;
+}
+
 /* Each host hook is scoped to Coding, never a global desktop or narrow phone override. */
 html[data-duo] [data-frame]:has([data-coding-app]) {
 	min-height: 0;

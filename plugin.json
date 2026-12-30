@@ -2,6 +2,6 @@
 	"name": "bscott.duo",
 	"title": "Duo Mode",
 	"description": "Touch-first focus and split layouts for Pi Roam on the unfolded iPhone Duo.",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"requires": ["pi.chrome", "pi.coding", "pi.sessions", "pi.transcript"]
 }

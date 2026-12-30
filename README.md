@@ -24,7 +24,7 @@ Keep the checkout in place. Open **Coding** on the unfolded screen. If the windo
 | **☰** | Open sessions. You can also swipe in from the left where Safari allows it. |
 | Graph (Activity) | See agent status, open a subagent or choose a session tool. |
 | Diagonal arrows (Focus) | Give the conversation the whole pane without closing other tabs. |
-| Two columns (Split) | Restore the other panes. Pi's placement rules still apply, so terminals may open below chat. |
+| Two columns (Split) | Restore the other panes. A number says how many tabs are open but hidden; the **+** menu leaves those out. Duo Mode remembers the choice for next time. Pi's placement rules still apply, so terminals may open below chat. |
 | Sliders (Model) | Show or hide Pi's model picker, reasoning level and usage. |
 
 In landscape, the start screen and Focus composer use the width below the status indicators. Headers and scrolling messages stay inset. With the keyboard open or several panes visible, the entire layout stays inset. Windows already narrowed by iOS don't need a second gutter.

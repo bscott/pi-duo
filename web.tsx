@@ -7,6 +7,7 @@ import {
 	pageHold,
 	plugin,
 	useLocate,
+	usePageSlot,
 	ViewColumn2Icon,
 } from "@earendil-works/pi-roam/v1/web";
 import { TitleBarItem, TitleBarTitle } from "@earendil-works/pi-roam/v1/web/chrome";
@@ -20,7 +21,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { Activity } from "./activity.tsx";
 import css from "./duo.module.css";
 import { messages } from "./plugin.ts";
-import { trackKeyboard, useForm } from "./viewport.ts";
+import { beside, trackKeyboard, useForm } from "./viewport.ts";
 
 const web = plugin("bscott.duo");
 const token = web.sidePart<undefined>("activity");
@@ -51,22 +52,33 @@ function Commands(props: SideCommandsProps<undefined>) {
 function Switch({ session, conversation, open }: SideCommandsProps<undefined>) {
 	const chat = useOpenConversation();
 	const location = useLocate({ kind: "workspace", workspace: session });
-	const [split, setSplit] = useState(false);
+	// `other`: a pane beside the chat is the one in use. `extra`: there are such panes, shown or not.
+	const [other, setOther] = useState(false);
 	const [extra, setExtra] = useState(false);
+	const [tabs, setTabs] = useState(0);
+	const [wanted, want] = usePageSlot(beside);
 	const [current, setCurrent] = useState(false);
+	const split = other || (extra && wanted);
 	useLayoutEffect(() => {
 		const area = document.querySelector<HTMLElement>(
 			`${app} > main [data-coding-session="${CSS.escape(session)}"] > [data-coding-area]`,
 		);
 		if (!area) return;
 		setCurrent(true);
+		let was = false;
 		function sync() {
 			if (!area) return;
 			const other = area.dataset.codingArea !== "transcript";
-			const panes = !!area.querySelector("[data-pane-divider]");
-			setExtra(panes);
-			if (other) setSplit(true);
-			else if (!panes) setSplit(false);
+			setOther(other);
+			setExtra(!!area.querySelector("[data-pane-divider]"));
+			let away = 0;
+			for (const strip of area.querySelectorAll("[data-pane-tabs]"))
+				if (!strip.querySelector('[data-pane-tab="transcript"]'))
+					away += strip.querySelectorAll("[data-pane-tab]").length;
+			setTabs(away);
+			// Opening or using another pane asks for it; only the button sends it away again.
+			if (other && !was) want(true);
+			was = other;
 		}
 		const observer = new MutationObserver((records) => {
 			// Streaming a message does not change the layout. Only react to structural edits outside pane bodies.
@@ -80,7 +92,7 @@ function Switch({ session, conversation, open }: SideCommandsProps<undefined>) {
 		});
 		sync();
 		return () => observer.disconnect();
-	}, [session]);
+	}, [session, want]);
 	useLayoutEffect(() => {
 		if (!current) return;
 		const area = document.querySelector(
@@ -90,13 +102,20 @@ function Switch({ session, conversation, open }: SideCommandsProps<undefined>) {
 		return () => area?.removeAttribute("data-duo-focus");
 	}, [split, current, session]);
 	if (!current) return null;
-	const label = split ? "Focus on chat" : extra ? "Restore split view" : "Open activity";
+	const hidden = !split && extra ? tabs : 0;
+	const label = split
+		? "Focus on chat"
+		: extra
+			? hidden
+				? `Show ${hidden} hidden ${hidden === 1 ? "tab" : "tabs"}`
+				: "Restore split view"
+			: "Open activity";
 	const ActionIcon = split ? OpenInFullIcon : extra ? ViewColumn2Icon : MonitoringIcon;
 	function toggle() {
 		if (split) {
 			chat?.(conversation);
-			setSplit(false);
-		} else if (extra) setSplit(true);
+			want(false);
+		} else if (extra) want(true);
 		else open();
 	}
 	return (
@@ -133,6 +152,11 @@ function Switch({ session, conversation, open }: SideCommandsProps<undefined>) {
 					onClick={toggle}
 				>
 					<ActionIcon aria-hidden="true" />
+					{hidden ? (
+						<span className={`${css.badge} ${css.hidden}`} data-duo-hidden="" aria-hidden="true">
+							{hidden > 9 ? "9+" : hidden}
+						</span>
+					) : null}
 				</button>
 			</TitleBarItem>
 		</>
