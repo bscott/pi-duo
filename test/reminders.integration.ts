@@ -1,3 +1,4 @@
+// Optional local integration: set DUO_REMINDERS to a trusted checkout and run this file explicitly.
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { BACKGROUND_CONTEXT as context, Workspace } from "@earendil-works/pi-roam/v1";

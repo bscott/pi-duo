@@ -4,6 +4,8 @@ A touch layout for [Pi Roam](https://pi.dev/) on the unfolded iPhone Duo. The pl
 
 ## Install
 
+Duo Mode works with the built-in Pi Roam plugins. No other third-party plugins are required.
+
 On the machine running Pi Roam 1.12, run:
 
 ```sh
@@ -24,7 +26,6 @@ Keep the checkout in place. Open **Coding** on the unfolded screen. If the windo
 | Diagonal arrows (Focus) | Give the conversation the whole pane without closing other tabs. |
 | Two columns (Split) | Restore the other panes. Pi's placement rules still apply, so terminals may open below chat. |
 | Sliders (Model) | Show or hide Pi's model picker, reasoning level and usage. |
-| Calendar with count | Open Review if the optional `bscott.reminders` plugin has due items. |
 
 In landscape, the start screen and Focus composer use the width below the status indicators. Headers and scrolling messages stay inset. With the keyboard open or several panes visible, the entire layout stays inset. Windows already narrowed by iOS don't need a second gutter.
 
@@ -41,7 +42,7 @@ npm run check
 npm test
 ```
 
-The browser tests run on an isolated Pi server with sample data. Set `DUO_SHOTS` to a temporary directory to capture screenshots. To include the optional integration test, set `DUO_REMINDERS` to the absolute path of a trusted `bscott.reminders` checkout.
+The browser tests run on an isolated Pi server with sample data. Set `DUO_SHOTS` to a temporary directory to capture screenshots.
 
 For a device check, launch from the Home Screen, open a long-titled session, type and dismiss the keyboard, rotate with a draft, open Activity, then fold and reopen. Check the system indicators in both landscape directions.
 
