@@ -90,3 +90,41 @@ it("touch landscape: drawer, native model controls, reminders, split/focus, keyb
 		await page.close(context);
 	}
 });
+
+it("Home Screen: stale cover screen, no coarse pointer, alternate viewport, persisted opt-in and folding", async (t) => {
+	const page = await openPage({ plugins: await plugins(t), as: owner, viewport: { ...wide, phone: false } }, context);
+	const { browser: b, server } = page;
+	try {
+		const { pi, workspace, session } = await setup(server, page.as);
+		await b.call("Page.addScriptToEvaluateOnNewDocument", {
+			source: `
+ Object.defineProperty(navigator,'standalone',{value:true});
+ Object.defineProperty(screen,'width',{value:382}); Object.defineProperty(screen,'height',{value:820});
+ Object.defineProperty(navigator,'maxTouchPoints',{value:0});`,
+		});
+		await page.open(`/w/${pi}/${workspace}/${session}`);
+		await b.wait(`document.querySelector('[data-composer-send]')`);
+		assert.equal(
+			await b.evaluate(`!!document.querySelector('[data-duo-menu]') && ${rail}.width===0 && ${frame}.right===867`),
+			true,
+		);
+		await b.size({ width: 820, height: 595, phone: false });
+		await b.wait(`document.querySelector('[data-duo-manual]')`);
+		await b.click("[data-duo-manual]");
+		await b.wait(`document.querySelector('[data-duo-menu]')`);
+		assert.equal(await b.evaluate(`${frame}.width`), 820);
+		await b.reload();
+		await b.wait(`document.querySelector('[data-duo-menu]') && document.querySelector('[data-composer-send]')`);
+		await b.click("[data-duo-manual]");
+		await b.wait(`!document.documentElement.hasAttribute('data-duo')`);
+		assert.equal(await b.evaluate(`${rail}.width>0`), true);
+		await b.size({ width: 669, height: 951, phone: true });
+		await b.wait(`document.documentElement.dataset.duo==='portrait'`);
+		await b.size({ width: 820, height: 382, phone: true });
+		await b.wait(`!document.documentElement.hasAttribute('data-duo')`);
+		assert.equal(await b.evaluate(`!!document.querySelector('[data-duo-manual]')`), false);
+		assert.deepEqual(server.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});

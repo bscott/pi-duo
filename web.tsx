@@ -27,7 +27,7 @@ const app = "[data-coding-app]";
 
 // Keep the native pane tree, editors, pending tabs and scroll positions. Focus only changes presentation.
 function Commands(props: SideCommandsProps<undefined>) {
-	const mode = useForm();
+	const { mode } = useForm();
 	if (mode !== "wide") return null;
 	return <Switch key={props.session} {...props} />;
 }
@@ -238,8 +238,25 @@ function Tools({ wide }: { wide: boolean }) {
 	);
 }
 function Hold() {
-	const mode = useForm();
-	return mode === "off" ? null : <Tools wide={mode === "wide"} />;
+	const { mode, offer, enabled, set } = useForm();
+	return (
+		<>
+			{offer && (
+				<TitleBarItem id="bscott.duo.manual">
+					<button
+						type="button"
+						data-duo-manual=""
+						aria-pressed={enabled}
+						className={css.control}
+						onClick={() => set(!enabled)}
+					>
+						Duo
+					</button>
+				</TitleBarItem>
+			)}
+			{mode !== "off" && <Tools wide={mode === "wide"} />}
+		</>
+	);
 }
 export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);

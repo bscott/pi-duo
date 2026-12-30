@@ -1,32 +1,65 @@
+import { bool } from "@earendil-works/pi-roam/v1";
+import { plugin, usePageSlot } from "@earendil-works/pi-roam/v1/web";
 import { useSyncExternalStore } from "react";
 
-// The outer screen (even in landscape), Split View, desktop and larger tablets keep Pi's own layout.
-// Test the display separately from the window: iOS can already have inset a standalone window.
-export function form(width: number, height: number, displayWidth: number, displayHeight: number, touch: boolean) {
-	const short = Math.min(displayWidth, displayHeight),
-		long = Math.max(displayWidth, displayHeight);
-	if (!touch || width < 610 || short < 580 || short > 720 || long < 820 || long > 990) return "off";
-	if (width >= 768) return "wide";
-	return height > width || width >= short - 15 ? "portrait" : "off";
-}
+const manual = plugin("bscott.duo").pageSlot("manual", { initial: false, stored: { version: 1, schema: bool() } });
+
+// A standalone WebKit window may keep the cover display's screen metrics after unfolding.
+// Match the actual viewport first. Use screen dimensions only as a positive hint, never a veto.
 function current() {
-	return form(innerWidth, innerHeight, screen.width, screen.height, matchMedia("(any-pointer: coarse)").matches);
+	const w = window.innerWidth,
+		h = window.innerHeight;
+	const standalone =
+		("standalone" in navigator && navigator.standalone === true) ||
+		matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+	const touch =
+		navigator.maxTouchPoints > 0 ||
+		matchMedia("(any-pointer: coarse), (pointer: coarse)").matches ||
+		("standalone" in navigator && standalone);
+	const apple = /iPhone|iPod/.test(navigator.userAgent) || ("standalone" in navigator && touch);
+	const pixels = window.devicePixelRatio;
+	// Even a stale cover screen plus a missing pointer capability must not block a full-sized Home Screen window.
+	const homeShape =
+		standalone && pixels >= 2.9 && (Math.abs(w - 951) <= 2 || Math.abs(w - 867) <= 2 || Math.abs(w - 669) <= 2);
+	if (w < 610 || w > 1024 || !(touch || apple || homeShape)) return "off";
+	const short = Math.min(screen.width, screen.height),
+		long = Math.max(screen.width, screen.height);
+	const innerDisplay = short >= 580 && short <= 720 && long >= 820 && long <= 990;
+	const landscape = w >= 768;
+	const windowFits = landscape
+		? w >= 835 && w <= 976 && h >= 490 && h <= 710
+		: w >= 620 && w <= 705 && h >= 785 && h <= 985;
+	// Exclude ordinary phone landscape and short cover windows. A keyboard normally only changes visualViewport.
+	if (h < 460 && !innerDisplay && !homeShape) return "off";
+	if (innerDisplay || homeShape || (windowFits && (apple || standalone || pixels >= 2.9)))
+		return landscape ? "wide" : "portrait";
+	return landscape ? "offer-wide" : "offer-portrait";
 }
 function listen(update: () => void) {
 	const pointer = matchMedia("(any-pointer: coarse)");
+	const dimensions = window.visualViewport;
 	window.addEventListener("resize", update);
 	window.addEventListener("pageshow", update);
+	window.addEventListener("orientationchange", update);
+	document.addEventListener("visibilitychange", update);
+	dimensions?.addEventListener("resize", update);
 	pointer.addEventListener("change", update);
 	return () => {
 		window.removeEventListener("resize", update);
 		window.removeEventListener("pageshow", update);
+		window.removeEventListener("orientationchange", update);
+		document.removeEventListener("visibilitychange", update);
+		dimensions?.removeEventListener("resize", update);
 		pointer.removeEventListener("change", update);
 	};
 }
 export function useForm() {
-	return useSyncExternalStore(listen, current);
+	const detected = useSyncExternalStore(listen, current);
+	const [enabled, set] = usePageSlot(manual);
+	const offer = detected === "offer-wide" || detected === "offer-portrait";
+	const mode = offer ? (enabled ? (detected === "offer-wide" ? "wide" : "portrait") : "off") : detected;
+	return { mode, offer, enabled, set };
 }
-
 // Safari can move the visual viewport instead of resizing the layout viewport. Don't undo pinch zoom.
 export function trackKeyboard() {
 	const root = document.documentElement,
