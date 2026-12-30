@@ -76,6 +76,26 @@ html[data-duo] [data-frame]:has([data-coding-app]) {
 	position: relative;
 	top: var(--duo-top, 0px);
 }
+/* The vertical system status strip still overlays a half-size Home Screen window. Protect the title,
+ * transcript and tabs. Below the island let the dock use the width again unless the keyboard raised it. */
+html[data-duo="compact"] [data-frame]:has([data-coding-app="phone"]) {
+	--duo-edge: max(84px, env(safe-area-inset-right, 0px));
+	margin-right: var(--duo-edge);
+}
+html[data-duo="compact"]:not([data-duo-keyboard])
+	[data-frame]:has([data-coding-app="phone"] [data-coding-area="transcript"]) {
+	margin-right: 0;
+}
+html[data-duo="compact"]:not([data-duo-keyboard])
+	[data-frame]:has([data-coding-app="phone"] [data-coding-area="transcript"])
+	:is([data-title-bar], [data-coding-strip], [data-transcript]) {
+	max-inline-size: calc(100% - var(--duo-edge));
+	margin-right: var(--duo-edge);
+}
+html[data-duo="compact"] [data-coding-strip] button {
+	min-height: 44px;
+	min-width: 44px;
+}
 html[data-duo="wide"] [data-frame]:has([data-coding-app="desktop"]) {
 	--title-row-block-size: 48px;
 	/* In a pre-inset window there is no second gutter. Full-width Home Screen windows can report a zero right inset. */

@@ -128,3 +128,69 @@ it("Home Screen: stale cover screen, no coarse pointer, alternate viewport, pers
 		await page.close(context);
 	}
 });
+
+it("narrow Home Screen: keep the right-side indicators clear at 461 × 678 and use tabs instead of splits", async (t) => {
+	const page = await openPage(
+		{ plugins: await plugins(t), as: owner, viewport: { width: 461, height: 678, phone: true }, colorScheme: "dark" },
+		context,
+	);
+	const { browser: b, server } = page;
+	try {
+		const { pi, workspace, session } = await setup(server, page.as, [
+			"A long response goes here to confirm that the transcript wraps clear of the device indicators. ".repeat(6),
+		]);
+		await b.call("Page.addScriptToEvaluateOnNewDocument", {
+			source: `Object.defineProperty(navigator,'standalone',{value:true}); Object.defineProperty(screen,'width',{value:382});Object.defineProperty(screen,'height',{value:820});`,
+		});
+		await page.open(`/w/${pi}/${workspace}/${session}`);
+		await b.wait(`document.querySelector('[data-composer-send]') && document.querySelector('[data-duo-info]')`);
+		assert.equal(await b.evaluate("document.documentElement.dataset.duo"), "compact");
+		await b.type("[data-message]", "Can you check the right edge?");
+		await b.click("[data-composer-send]");
+		await b.wait(`document.body.innerText.includes('A long response')`);
+		const shot = async (name: string) => {
+			if (process.env.DUO_SHOTS) await b.screenshot(`${process.env.DUO_SHOTS}/${name}.png`);
+		};
+		await b.wait(
+			`document.querySelector('[data-transcript-markdown]')?.innerText.length>460 && !!document.querySelector('[data-composer-send]')`,
+		);
+		await b.wait(
+			`document.querySelector('[data-transcript-answer-foot]') && document.querySelector('[data-transcript-markdown]').getBoundingClientRect().height > 200`,
+		);
+		await shot("half");
+		for (const selector of [
+			'[data-title-bar-slot="end"]',
+			"[data-coding-strip]",
+			"[data-transcript-scroller]",
+			"[data-transcript-markdown]",
+		])
+			assert.equal(await b.evaluate(`${box(selector)}.left>=0 && ${box(selector)}.right <=377`), true, selector);
+		assert.equal(
+			await b.evaluate(`${field}.left>=0 && ${field}.width>405 && ${field}.right<=461 && ${footer}.height===0`),
+			true,
+		);
+		await b.click("[data-duo-info]");
+		await b.wait(`${footer}.height>0`);
+		await b.click("[data-duo-info]");
+		await b.click("[data-duo-activity-tab]");
+		await b.wait(`document.querySelector('[data-duo-activity]')`);
+		await shot("half-activity");
+		assert.equal(await b.evaluate(`${box("[data-duo-activity]")}.right<=377`), true);
+		await b.click('[data-coding-chip="transcript"]');
+		await b.wait(`${field}.height>0`);
+		await b.type("[data-message]", "Typing");
+		await b.evaluate(
+			`Object.defineProperty(visualViewport,'height',{value:310,configurable:true});visualViewport.dispatchEvent(new Event('resize'))`,
+		);
+		assert.equal(await b.evaluate(`${field}.left>=0 && ${field}.right<=377 && ${field}.bottom<=310`), true);
+		await b.evaluate(`delete visualViewport.height;visualViewport.dispatchEvent(new Event('resize'))`);
+		await b.size(wide);
+		await b.wait(`document.documentElement.dataset.duo==='wide'`);
+		await b.size({ width: 382, height: 678, phone: true });
+		await b.wait(`!document.documentElement.hasAttribute('data-duo')`);
+		assert.equal(await b.evaluate(`${frame}.width`), 382);
+		assert.deepEqual(server.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});

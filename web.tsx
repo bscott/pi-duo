@@ -28,6 +28,20 @@ const app = "[data-coding-app]";
 // Keep the native pane tree, editors, pending tabs and scroll positions. Focus only changes presentation.
 function Commands(props: SideCommandsProps<undefined>) {
 	const { mode } = useForm();
+	if (mode === "compact")
+		return (
+			<TitleBarItem id="bscott.duo.compact-activity">
+				<button
+					className={css.control}
+					aria-label="Open activity"
+					data-duo-activity-tab=""
+					type="button"
+					onClick={() => props.open()}
+				>
+					<MonitoringIcon />
+				</button>
+			</TitleBarItem>
+		);
 	if (mode !== "wide") return null;
 	return <Switch key={props.session} {...props} />;
 }
@@ -103,7 +117,8 @@ function Switch({ session, conversation, open }: SideCommandsProps<undefined>) {
 }
 
 // The existing reminders notice owns review, dismissal and permissions. The badge delegates only its Review action.
-function Tools({ wide }: { wide: boolean }) {
+function Tools({ mode }: { mode: "compact" | "wide" | "portrait" }) {
+	const wide = mode === "wide";
 	const [drawer, show] = useState(false);
 	const [details, expand] = useState(false);
 	const [due, count] = useState("");
@@ -122,14 +137,14 @@ function Tools({ wide }: { wide: boolean }) {
 		observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 		update();
 		root.toggleAttribute("data-duo-home", "standalone" in navigator && navigator.standalone === true);
-		root.dataset.duo = wide ? "wide" : "portrait";
+		root.dataset.duo = mode;
 		return () => {
 			observer.disconnect();
 			keyboard?.();
 			delete root.dataset.duo;
 			root.removeAttribute("data-duo-home");
 		};
-	}, [wide]);
+	}, [mode]);
 	useLayoutEffect(() => {
 		const root = document.documentElement;
 		root.toggleAttribute("data-duo-details", details);
@@ -254,7 +269,7 @@ function Hold() {
 					</button>
 				</TitleBarItem>
 			)}
-			{mode !== "off" && <Tools wide={mode === "wide"} />}
+			{mode !== "off" && <Tools mode={mode} />}
 		</>
 	);
 }

@@ -21,10 +21,19 @@ function current() {
 	// Even a stale cover screen plus a missing pointer capability must not block a full-sized Home Screen window.
 	const homeShape =
 		standalone && pixels >= 2.9 && (Math.abs(w - 951) <= 2 || Math.abs(w - 867) <= 2 || Math.abs(w - 669) <= 2);
-	if (w < 610 || w > 1024 || !(touch || apple || homeShape)) return "off";
+	if (w > 1024 || !(touch || apple || homeShape)) return "off";
 	const short = Math.min(screen.width, screen.height),
 		long = Math.max(screen.width, screen.height);
 	const innerDisplay = short >= 580 && short <= 720 && long >= 820 && long <= 990;
+	// A Duo can give its Home Screen window only half the inner display. The right-hand window
+	// in the device capture is 1383 × 2034 at 3x. Safari can also inset a window to about 385px.
+	// Never infer an unfolded screen from an ordinary phone width alone.
+	if (w < 610) {
+		const half = w >= 450 && w <= 480 && h >= 510 && h <= 735;
+		if (half && (innerDisplay || standalone || apple || pixels >= 2.9)) return "compact";
+		if (innerDisplay && w >= 360 && h >= 480 && h <= 735) return "portrait";
+		return "off";
+	}
 	const landscape = w >= 768;
 	const windowFits = landscape
 		? w >= 835 && w <= 976 && h >= 490 && h <= 710
@@ -58,7 +67,7 @@ export function useForm() {
 	const [enabled, set] = usePageSlot(manual);
 	const offer = detected === "offer-wide" || detected === "offer-portrait";
 	const mode = offer ? (enabled ? (detected === "offer-wide" ? "wide" : "portrait") : "off") : detected;
-	return { mode, offer, enabled, set };
+	return { mode, offer, enabled, set } as const;
 }
 // Safari can move the visual viewport instead of resizing the layout viewport. Don't undo pinch zoom.
 export function trackKeyboard() {
@@ -70,11 +79,13 @@ export function trackKeyboard() {
 		const editing = document.activeElement?.closest("[contenteditable=true],textarea,input");
 		const up = editing && Math.abs(visual.scale - 1) < 0.02 && innerHeight - visual.height > 125;
 		if (up) {
+			root.setAttribute("data-duo-keyboard", "");
 			root.style.setProperty("--duo-height", `${visual.height}px`);
 			root.style.setProperty("--duo-top", `${visual.offsetTop}px`);
 		} else clear();
 	}
 	function clear() {
+		root.removeAttribute("data-duo-keyboard");
 		root.style.removeProperty("--duo-height");
 		root.style.removeProperty("--duo-top");
 	}
