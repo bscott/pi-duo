@@ -1,0 +1,25 @@
+{
+	"name": "bscott-duo",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "Touch-first focus and split layouts for Pi Roam on the unfolded iPhone Duo.",
+	"keywords": [
+		"pi-roam-plugin"
+	],
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.12.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.3.5",
+		"@earendil-works/pi-roam": "1.12.0",
+		"@types/node": "22.19.19",
+		"typescript": "7.1.1-rc"
+	},
+	"scripts": {
+		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
+		"format": "biome check --write .",
+		"test": "node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=90000 test/*.test.ts"
+	},
+	"license": "MIT"
+}

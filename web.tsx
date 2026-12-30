@@ -1,0 +1,257 @@
+import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import {
+	CalendarMonthIcon,
+	MenuIcon,
+	MonitoringIcon,
+	pageHold,
+	plugin,
+	useLocate,
+} from "@earendil-works/pi-roam/v1/web";
+import { TitleBarItem, TitleBarTitle } from "@earendil-works/pi-roam/v1/web/chrome";
+import {
+	SessionParts,
+	type SideCommandsProps,
+	sidePart,
+	useOpenConversation,
+} from "@earendil-works/pi-roam/v1/web/transcript";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { Activity } from "./activity.tsx";
+import css from "./duo.module.css";
+import { messages } from "./plugin.ts";
+import { trackKeyboard, useForm } from "./viewport.ts";
+
+const web = plugin("bscott.duo");
+const token = web.sidePart<undefined>("activity");
+const notice = 'aside[aria-label="Due reminders"] > button:first-child';
+const app = "[data-coding-app]";
+
+// Keep the native pane tree, editors, pending tabs and scroll positions. Focus only changes presentation.
+function Commands(props: SideCommandsProps<undefined>) {
+	const mode = useForm();
+	if (mode !== "wide") return null;
+	return <Switch key={props.session} {...props} />;
+}
+function Switch({ session, conversation, open }: SideCommandsProps<undefined>) {
+	const chat = useOpenConversation();
+	const location = useLocate({ kind: "workspace", workspace: session });
+	const [split, setSplit] = useState(false);
+	const [extra, setExtra] = useState(false);
+	const [current, setCurrent] = useState(false);
+	useLayoutEffect(() => {
+		const area = document.querySelector<HTMLElement>(
+			`${app} > main [data-coding-session="${CSS.escape(session)}"] > [data-coding-area]`,
+		);
+		if (!area) return;
+		setCurrent(true);
+		function sync() {
+			if (!area) return;
+			const other = area.dataset.codingArea !== "transcript";
+			const panes = !!area.querySelector("[data-pane-divider]");
+			setExtra(panes);
+			if (other) setSplit(true);
+			else if (!panes) setSplit(false);
+		}
+		const observer = new MutationObserver((records) => {
+			// Streaming a message does not change the layout. Only react to structural edits outside pane bodies.
+			if (records.some((r) => !(r.target instanceof Element && r.target.closest("[data-pane-body]")))) sync();
+		});
+		observer.observe(area, {
+			attributes: true,
+			attributeFilter: ["data-coding-area"],
+			childList: true,
+			subtree: true,
+		});
+		sync();
+		return () => observer.disconnect();
+	}, [session]);
+	useLayoutEffect(() => {
+		if (!current) return;
+		const area = document.querySelector(
+			`${app} > main [data-coding-session="${CSS.escape(session)}"] > [data-coding-area]`,
+		);
+		area?.toggleAttribute("data-duo-focus", !split);
+		return () => area?.removeAttribute("data-duo-focus");
+	}, [split, current, session]);
+	if (!current) return null;
+	function toggle() {
+		if (split) {
+			chat?.(conversation);
+			setSplit(false);
+		} else if (extra) setSplit(true);
+		else open();
+	}
+	return (
+		<>
+			{location.kind === "ready" && location.placement === "workspace" && (
+				<TitleBarTitle title={<span className={css.name}>{location.row.name}</span>} />
+			)}
+			{extra && (
+				<TitleBarItem id="bscott.duo.activity">
+					<button type="button" className={css.control} aria-label="Open activity" onClick={() => open()}>
+						<MonitoringIcon />
+					</button>
+				</TitleBarItem>
+			)}
+			<TitleBarItem id="bscott.duo.split">
+				<button type="button" data-duo-switch="" className={css.control} onClick={toggle}>
+					{!extra && <MonitoringIcon />}
+					{split ? "Focus" : extra ? "Split" : "Activity"}
+				</button>
+			</TitleBarItem>
+		</>
+	);
+}
+
+// The existing reminders notice owns review, dismissal and permissions. The badge delegates only its Review action.
+function Tools({ wide }: { wide: boolean }) {
+	const [drawer, show] = useState(false);
+	const [details, expand] = useState(false);
+	const [due, count] = useState("");
+	const [coding, active] = useState(false);
+	useLayoutEffect(() => {
+		const root = document.documentElement;
+		const keyboard = trackKeyboard();
+		const update = () => {
+			active(!!document.querySelector(app));
+			count(document.querySelector(notice)?.textContent?.match(/\d+/)?.[0] ?? "");
+		};
+		const observer = new MutationObserver((records) => {
+			// Neither the Coding app nor a page-level reminder lives inside the session UI.
+			if (records.some((r) => !r.target.parentElement?.closest("[data-coding-app],[data-title-bar]"))) update();
+		});
+		observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+		update();
+		root.toggleAttribute("data-duo-home", "standalone" in navigator && navigator.standalone === true);
+		root.dataset.duo = wide ? "wide" : "portrait";
+		return () => {
+			observer.disconnect();
+			keyboard?.();
+			delete root.dataset.duo;
+			root.removeAttribute("data-duo-home");
+		};
+	}, [wide]);
+	useLayoutEffect(() => {
+		const root = document.documentElement;
+		root.toggleAttribute("data-duo-details", details);
+		root.toggleAttribute("data-duo-drawer", drawer && wide && coding);
+		return () => {
+			root.removeAttribute("data-duo-details");
+			root.removeAttribute("data-duo-drawer");
+		};
+	}, [details, drawer, wide, coding]);
+	useEffect(() => {
+		if (!wide || !coding) {
+			show(false);
+			return;
+		}
+		let start: Touch | undefined;
+		function begin(e: TouchEvent) {
+			if (
+				!(e.target instanceof Element) ||
+				!e.target.closest(app) ||
+				e.target.closest("[data-pane-divider],input,textarea,[contenteditable=true]")
+			) {
+				start = undefined;
+				return;
+			}
+			start = e.touches.length === 1 ? e.touches[0] : undefined;
+		}
+		function end(e: TouchEvent) {
+			const p = e.changedTouches[0];
+			if (!start || !p) return;
+			const dx = p.clientX - start.clientX,
+				dy = Math.abs(p.clientY - start.clientY);
+			if (Math.abs(dx) > Math.max(60, dy * 2)) {
+				if (start.clientX < 36 && dx > 0) show(true);
+				if (dx < 0 && drawer) show(false);
+			}
+			start = undefined;
+		}
+		function close(e: MouseEvent) {
+			if (!drawer || !(e.target instanceof Element)) return;
+			if (e.target.closest("[data-coding-sidebar] a,[data-coding-pi-settings],[data-coding-inbox-entry]"))
+				show(false);
+			if (e.target.closest("[data-coding-app] > main")) {
+				e.preventDefault();
+				e.stopPropagation();
+				show(false);
+			}
+		}
+		function onEscape(e: KeyboardEvent) {
+			if (e.key === "Escape" && drawer) {
+				show(false);
+				e.preventDefault();
+				e.stopPropagation();
+			}
+		}
+		document.addEventListener("touchstart", begin, { passive: true });
+		document.addEventListener("touchend", end, { passive: true });
+		document.addEventListener("click", close, true);
+		document.addEventListener("keydown", onEscape, true);
+		return () => {
+			document.removeEventListener("touchstart", begin);
+			document.removeEventListener("touchend", end);
+			document.removeEventListener("click", close, true);
+			document.removeEventListener("keydown", onEscape, true);
+		};
+	}, [drawer, wide, coding]);
+	if (!coding) return null;
+	return (
+		<TitleBarItem id="bscott.duo.tools">
+			<div className={css.tools}>
+				{wide && (
+					<button
+						className={css.control}
+						data-duo-menu=""
+						type="button"
+						aria-label="Sessions"
+						aria-expanded={drawer}
+						onClick={() => show(!drawer)}
+					>
+						<MenuIcon />
+					</button>
+				)}
+				<button
+					className={css.control}
+					data-duo-info=""
+					type="button"
+					aria-expanded={details}
+					aria-label="Model, reasoning and usage"
+					onClick={() => expand(!details)}
+				>
+					Model
+				</button>
+				{due && (
+					<button
+						className={css.control}
+						data-duo-due=""
+						type="button"
+						aria-label={`${due} due · Review reminders`}
+						onClick={() => document.querySelector<HTMLButtonElement>(notice)?.click()}
+					>
+						<CalendarMonthIcon />
+						{due}
+					</button>
+				)}
+			</div>
+		</TitleBarItem>
+	);
+}
+function Hold() {
+	const mode = useForm();
+	return mode === "off" ? null : <Tools wide={mode === "wide"} />;
+}
+export default defineFacet((_host, self) => {
+	self.contribute(Translations, messages.translations);
+	pageHold(self, Hold);
+	self.contribute(SessionParts, [
+		sidePart({
+			token,
+			title: messages.message("title"),
+			icon: MonitoringIcon,
+			component: Activity,
+			commands: Commands,
+			opens: "open",
+		}),
+	]);
+});

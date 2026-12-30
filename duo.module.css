@@ -1,0 +1,214 @@
+.tools,
+.control {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+.control,
+.activity button {
+	border: none;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	min-height: 44px;
+	min-width: 44px;
+	padding-inline: 10px;
+	cursor: pointer;
+	border-radius: 10px;
+	touch-action: manipulation;
+}
+.control {
+	justify-content: center;
+	font-size: 15px;
+}
+.control[aria-expanded="true"],
+.control:active,
+.activity button:active {
+	background: var(--semantic-color-background-surface);
+	color: var(--semantic-color-text-primary);
+}
+.name {
+	display: block;
+	max-width: 22vw;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	overflow: hidden;
+}
+.activity {
+	height: 100%;
+	padding: 0 14px 22px;
+	overflow: auto;
+	overflow-wrap: anywhere;
+	overscroll-behavior: contain;
+}
+.activity h3,
+.activity span,
+.activity p {
+	font-size: 14px;
+	color: var(--semantic-color-text-secondary);
+}
+.activity h3 {
+	margin: 18px 0 8px;
+	font-weight: 500;
+}
+.activity p {
+	margin: 4px 0;
+}
+.activity button {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	border-radius: 0;
+	border-bottom: 1px solid var(--semantic-color-border-secondary);
+	text-align: start;
+}
+.activity button span {
+	margin-left: auto;
+}
+
+/* Each host hook is scoped to Coding, never a global desktop or narrow phone override. */
+html[data-duo] [data-frame]:has([data-coding-app]) {
+	min-height: 0;
+	height: var(--duo-height, 100dvh);
+	position: relative;
+	top: var(--duo-top, 0px);
+}
+html[data-duo="wide"] [data-frame]:has([data-coding-app="desktop"]) {
+	--title-row-block-size: 48px;
+	/* In a pre-inset window there is no second gutter. Full-width Home Screen windows can report a zero right inset. */
+	margin-right: max(env(safe-area-inset-right, 0px), var(--duo-island, 0px));
+	margin-left: env(safe-area-inset-left, 0px);
+}
+@media (display-mode: standalone) and (min-width: 920px), (display-mode: fullscreen) and (min-width: 920px) {
+	html[data-duo="wide"] {
+		--duo-island: 84px;
+	}
+}
+html[data-duo] [data-frame]:has([data-coding-app]) [data-title-bar] {
+	--bar-gap: 4px;
+}
+html[data-duo] [data-frame]:has([data-coding-app]) [data-title-bar] button,
+html[data-duo]
+	[data-coding-app]
+	:is(
+		[data-composer-field] button,
+		[data-subagents-summary],
+		[data-coding-rail-foot] button,
+		[data-coding-row],
+		[data-coding-thing],
+		[data-pane-tabs] button
+	) {
+	min-width: 44px;
+	min-height: 44px;
+}
+html[data-duo] [data-coding-app] [data-pane-tabs] {
+	--tab-height: 44px;
+}
+html[data-duo] [data-coding-app] [data-pane-tab] {
+	min-height: 44px;
+}
+html[data-duo] [data-coding-app] [data-coding-session] [data-main-foot] {
+	gap: 0;
+}
+html[data-duo]:not([data-duo-details]) [data-coding-app] [data-composer-footer] {
+	display: none;
+}
+html[data-duo] [data-coding-app] [data-composer-field] {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	min-height: 52px;
+	gap: 4px;
+	padding: 4px 6px;
+	border-radius: 15px;
+}
+html[data-duo] [data-coding-app] [data-composer-field] > [role="presentation"] {
+	flex: 1 1 140px;
+	min-width: 0;
+	max-height: 26dvh;
+}
+html[data-duo] [data-coding-app] [data-composer-field] [data-message] {
+	font-size: max(16px, 1rem);
+	padding: 6px;
+	min-height: 36px;
+}
+html[data-duo] [data-coding-app] [data-composer-field] > :last-child {
+	width: auto;
+	margin-inline-start: auto;
+	max-width: 100%;
+	flex-wrap: wrap;
+	flex: none;
+	gap: 4px;
+	padding: 0;
+}
+html[data-duo] [data-coding-app] [data-composer-field]:has([data-message]:not([data-empty])) {
+	align-items: flex-end;
+}
+html[data-duo] [data-coding-app] [data-composer] {
+	padding-block: 4px;
+}
+html[data-duo]:has([data-duo-due]) aside[aria-label="Due reminders"] {
+	display: none;
+}
+
+/* Reuse the actual session rail, including search, permissions and plugin rows. */
+html[data-duo="wide"] [data-coding-app] [data-coding-splitter],
+html[data-duo="wide"]:not([data-duo-drawer]) [data-coding-app] [data-coding-sidebar],
+html[data-duo="wide"]
+	[data-coding-sidebar]
+	:is([data-coding-title-row], [data-coding-compact-top], [data-coding-rail-collapse]) {
+	display: none;
+}
+html[data-duo="wide"][data-duo-drawer] [data-coding-app] [data-coding-sidebar] {
+	position: absolute;
+	inset: 48px auto 0 0;
+	width: min(360px, 48vw);
+	height: auto;
+	z-index: 6;
+	background: var(--semantic-color-background-canvas);
+	padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+html[data-duo-drawer] [data-coding-sidebar] > :has([data-coding-rail-scroll]) {
+	content-visibility: visible;
+}
+html[data-duo-drawer] [data-coding-sidebar] [data-coding-rail-foot] {
+	flex-direction: row;
+}
+html[data-duo-drawer] [data-coding-app] > main::after {
+	content: "";
+	position: absolute;
+	inset: var(--title-row-block-size) 0 0;
+	z-index: 5;
+	background: rgb(0 0 0 / 38%);
+}
+html[data-duo="wide"]
+	[data-duo-focus][data-coding-area="transcript"]
+	> [data-pane-layout]
+	> [data-title-row]:has([data-pane="transcript"])
+	:is([data-pane-divider], [data-share]:not(:has([data-pane="transcript"]))) {
+	display: none;
+}
+/* Elanor's inline flex-grow fractions leave part of a hidden split unclaimed. Give the surviving path the full basis. */
+html[data-duo="wide"] [data-duo-focus][data-coding-area="transcript"] [data-share]:has([data-pane="transcript"]) {
+	flex-basis: 100%;
+}
+/* Hidden neighbours can still vote against sharing the title row. A solo Chat tab and its + fit at the start. */
+html[data-duo="wide"] [data-duo-focus][data-coding-area="transcript"]
+	[data-title-row="down"]
+	[data-top-band][data-pane-solo="transcript"] {
+	margin-block-start: calc(-1 * var(--title-row-block-size));
+	block-size: var(--title-row-block-size);
+	max-inline-size: min(200px, 25vw);
+}
+
+@media (min-width: 920px) {
+	html[data-duo="wide"][data-duo-home] {
+		--duo-island: 84px;
+	}
+}
+html[data-duo="wide"]:has([data-coding-app]) {
+	overscroll-behavior-x: none;
+}
