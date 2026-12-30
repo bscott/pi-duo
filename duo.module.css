@@ -192,7 +192,7 @@ html[data-duo="wide"] [data-frame]:has([data-coding-app="desktop"]) {
 html[data-duo] [data-frame]:has([data-coding-app]) [data-title-bar] {
 	--bar-gap: 4px;
 }
-/* Keep the tools anchored beside the account. Only the noninteractive title moves
+/* Keep the tools anchored beside the account. The title moves
  * ahead of them. Leave Pi's minimum band width free for Chat, + and the tab menu. */
 html[data-duo="wide"] [data-frame]:has([data-duo-focus][data-coding-area="transcript"]) > [data-top-bar="row"] {
 	padding-left: max(204px, calc(5 * var(--semantic-dimension-size-large) + 4px));
@@ -349,4 +349,121 @@ html[data-duo="wide"] [data-duo-focus][data-coding-area="transcript"]
 }
 html[data-duo="wide"]:has([data-coding-app]) {
 	overscroll-behavior-x: none;
+}
+
+/* The button covers the whole title, not just its chevron. The slot remains Pi's tab exclusion region. */
+html[data-duo="wide"] [data-title-bar-slot="title"]:has(> [data-duo-quick]) {
+	position: relative;
+	padding-inline-end: 30px;
+	min-inline-size: 44px;
+}
+.quick {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	background: transparent;
+	border: 0;
+	color: var(--semantic-color-text-secondary);
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
+	padding: 0 5px;
+	cursor: pointer;
+	touch-action: manipulation;
+	border-radius: 8px;
+}
+.quick[aria-expanded="true"] svg {
+	transform: rotate(180deg);
+}
+.quick:focus-visible {
+	outline-offset: -3px;
+}
+.switcher {
+	inline-size: min(25rem, 58vw);
+	max-block-size: min(var(--available-height, 80dvh), calc(var(--duo-height, 100dvh) - 74px));
+	display: flex;
+	flex-direction: column;
+	padding: 6px;
+	overflow: hidden;
+}
+.choices {
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+.choices output {
+	display: block;
+	margin: 10px;
+	color: var(--semantic-color-text-secondary);
+}
+.choice,
+.all {
+	font: inherit;
+	color: inherit;
+	border: 0;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	inline-size: 100%;
+	min-block-size: 46px;
+	padding: 7px 12px;
+	cursor: pointer;
+	background: transparent;
+	touch-action: manipulation;
+	text-align: start;
+	border-radius: 9px;
+}
+.choice[aria-current],
+.choice:active,
+.all:active,
+.choice:focus-visible,
+.all:focus-visible {
+	background: var(--semantic-color-background-fill-secondary);
+}
+.caption {
+	display: grid;
+	flex: 1;
+	min-width: 0;
+	gap: 2px;
+}
+.caption > * {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.caption > span {
+	font-size: 15px;
+	line-height: 20px;
+	font-weight: 500;
+}
+.caption > small {
+	color: var(--semantic-color-text-secondary);
+	font-size: 13px;
+	line-height: 17px;
+	min-height: 17px;
+}
+.dot {
+	border-radius: 50%;
+	background: var(--semantic-color-text-secondary);
+	width: 9px;
+	height: 9px;
+	flex: none;
+}
+.choice[data-status="working"] .dot {
+	background: var(--semantic-color-icon-positive, #2bb774);
+}
+.choice[data-status="failed"] .dot {
+	background: var(--semantic-color-icon-negative);
+}
+.choice[data-status="needs-you"] .dot {
+	background: var(--semantic-color-icon-warning);
+}
+.all {
+	flex: none;
+	justify-content: space-between;
+	border-top: 1px solid var(--semantic-color-border-secondary);
+	margin-block-start: 4px;
+	border-radius: 0;
+	font-weight: 500;
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.0]
+
+- Tap the landscape session title to switch between working and recent sessions across projects. The picker shows up to eight sessions with live status, project names and a checkmark for the current session.
+- Tap outside to dismiss or choose **All sessions** for the full drawer. Recent visits stay in tab memory only.
+
 ## [0.2.0]
 
 - Remember whether other panes were beside the chat, and show them again when Pi Roam is reopened.

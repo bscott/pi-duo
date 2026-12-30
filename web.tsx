@@ -1,4 +1,4 @@
-import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { defineFacet, PI_WORKSPACE, Translations } from "@earendil-works/pi-roam/v1";
 import {
 	CalendarMonthIcon,
 	MenuIcon,
@@ -21,9 +21,11 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { Activity } from "./activity.tsx";
 import css from "./duo.module.css";
 import { messages } from "./plugin.ts";
+import { Switcher } from "./switcher.tsx";
 import { beside, trackKeyboard, useForm } from "./viewport.ts";
 
 const web = plugin("bscott.duo");
+const drawerSlot = web.pageSlot<boolean>("drawer", { initial: false });
 const token = web.sidePart<undefined>("activity");
 const notice = 'aside[aria-label="Due reminders"] > button:first-child';
 const app = "[data-coding-app]";
@@ -58,6 +60,8 @@ function Switch({ session, conversation, open }: SideCommandsProps<undefined>) {
 	const [tabs, setTabs] = useState(0);
 	const [wanted, want] = usePageSlot(beside);
 	const [current, setCurrent] = useState(false);
+	const [slot, setSlot] = useState<Element | null>(null);
+	const [, show] = usePageSlot(drawerSlot);
 	const split = other || (extra && wanted);
 	useLayoutEffect(() => {
 		const area = document.querySelector<HTMLElement>(
@@ -65,6 +69,9 @@ function Switch({ session, conversation, open }: SideCommandsProps<undefined>) {
 		);
 		if (!area) return;
 		setCurrent(true);
+		setSlot(
+			area.closest("[data-frame]")?.querySelector('[data-top-bar="row"] [data-title-bar-slot="title"]') ?? null,
+		);
 		let was = false;
 		function sync() {
 			if (!area) return;
@@ -129,6 +136,13 @@ function Switch({ session, conversation, open }: SideCommandsProps<undefined>) {
 					}
 				/>
 			)}
+			{slot && location.kind === "ready" && location.placement === "workspace" && (
+				<Switcher
+					slot={slot}
+					current={{ session, name: location.row.name, parent: location.path.at(-2)?.workspace ?? PI_WORKSPACE }}
+					drawer={show}
+				/>
+			)}
 			{extra && (
 				<TitleBarItem id="bscott.duo.activity">
 					<button
@@ -166,7 +180,8 @@ function Switch({ session, conversation, open }: SideCommandsProps<undefined>) {
 // The existing reminders notice owns review, dismissal and permissions. The badge delegates only its Review action.
 function Tools({ mode }: { mode: "compact" | "wide" | "portrait" }) {
 	const wide = mode === "wide";
-	const [drawer, show] = useState(false);
+	const [drawer, show] = usePageSlot(drawerSlot);
+	useLayoutEffect(() => () => show(false), [show]);
 	const [details, expand] = useState(false);
 	const [due, count] = useState("");
 	const [coding, active] = useState(false);
@@ -256,7 +271,7 @@ function Tools({ mode }: { mode: "compact" | "wide" | "portrait" }) {
 			document.removeEventListener("click", close, true);
 			document.removeEventListener("keydown", onEscape, true);
 		};
-	}, [drawer, wide, coding]);
+	}, [drawer, wide, coding, show]);
 	if (!coding) return null;
 	return (
 		<TitleBarItem id="bscott.duo.tools">
