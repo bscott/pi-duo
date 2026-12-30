@@ -1,13 +1,50 @@
 # Duo Mode
 
-Open Coding on the unfolded inner screen. In landscape tap **☰** or swipe in from the left to see sessions. Tap **Model** to show or hide Pi’s own picker, reasoning level and usage. **Activity** opens live agent status alongside chat. If you already have another pane, **Split** restores it, and the graph icon opens Activity. Tap **Focus** to return to just the conversation without closing your tabs. The calendar count opens the existing Reminders review. Portrait uses the normal phone drawer and tabs with a compact composer. In a narrow Duo window, tap the graph icon for Activity as a tab and Chat to return. The narrow layout protects the header and transcript from the vertical status strip, with room below for the composer. Folding returns to Pi’s stock phone view.
+A touch layout for [Pi Roam](https://pi.dev/) on the unfolded iPhone Duo. The plugin keeps the conversation clear of the vertical status indicators and uses the space below them for the composer. It does not hide the iOS status bar.
 
-This web-only plugin uses Pi Roam 1.12's title bar, page hold, agent read and session side pane APIs. It does not patch Pi, store conversation data or need new permissions. The presentation layer also relies on Coding’s DOM data attributes, Elanor's composer structure and the optional bscott.reminders notice. Re-test these with new Pi releases. Native pane placement still applies (e.g. terminals may open below). Activity is a normal tab; close it with × if you do not want it restored. The drawer gesture is best effort where Safari reserves edge gestures.
+## Install
 
-Detection uses the usable window, touch capabilities, Home Screen mode and display hints. If the device reports an unexpected size, tap **Duo** in the title bar to turn the layout on or off for that browser. A similarly sized touch display can match. On a full landscape display, the start screen and Focus composer use the available width below the status indicators. Headers and scrolling messages stay inset. With the keyboard open or multiple panes visible, the entire layout stays within the safe area. Already inset windows do not get a second gutter. The OS controls any space outside the web viewport.
+On the machine running Pi Roam 1.12, run:
 
-## Local install and testing
+```sh
+git clone https://github.com/bscott/pi-duo.git
+cd pi-duo
+npm ci --ignore-scripts
+pi-roam plugin install "$PWD"
+```
 
-Use Node 26.15.1 or newer, Chromium and Pi Roam 1.12. Run `npm ci --ignore-scripts`, `npm run check` and `npm test`, then `pi-roam plugin install "$PWD"`. Leave the folder in place. Disable **Duo Mode** in Plugins to revert the presentation. For a physical check launch from the Home Screen, open a session with a long name, type and dismiss the software keyboard, rotate with a draft, open Activity, then fold and reopen. Check the top-right system indicators in both landscape directions.
+Keep the checkout in place. Open **Coding** on the unfolded screen. If the window size is ambiguous and a **Duo** button appears, tap it to enable the layout for that browser. Disable **Duo Mode** in Plugins to return to the stock layout.
 
-To include the optional cross-plugin test, set `DUO_REMINDERS` to the absolute path to a trusted `bscott.reminders` checkout. Set `DUO_SHOTS` to a temporary directory to capture browser screenshots with sample data. The test server is isolated from live sessions.
+## Using Duo Mode
+
+| Control | Action |
+| --- | --- |
+| **☰** | Open sessions. You can also swipe in from the left where Safari allows it. |
+| **Activity** or graph icon | See agent status, open a subagent or choose a session tool. |
+| **Focus** | Give the conversation the whole pane without closing other tabs. |
+| **Split** | Restore the other panes. Pi's placement rules still apply, so terminals may open below chat. |
+| **Model** | Show or hide Pi's model picker, reasoning level and usage. |
+| Calendar count | Open Review if the optional `bscott.reminders` plugin has due items. |
+
+In landscape, the start screen and Focus composer use the width below the status indicators. Headers and scrolling messages stay inset. With the keyboard open or several panes visible, the entire layout stays inset. Windows already narrowed by iOS don't need a second gutter.
+
+In a narrow Duo window, Activity opens as a tab. Tap **Chat** to return. Portrait uses Pi's phone drawer and tabs with a compact composer. Folding returns to Pi's stock phone view.
+
+## Compatibility and testing
+
+Duo Mode is a web-only plugin. It uses Pi Roam's title bar, page hold, agent read and session side pane APIs. It does not patch Pi or store conversations. Detection uses window size, touch capabilities, Home Screen mode and display hints. A similarly sized touch display can match. Some styles depend on Coding's DOM attributes and Elanor's composer structure, so retest after Pi upgrades.
+
+Use Node 26.15.1 or newer and Chromium. From the checkout, after installing dependencies:
+
+```sh
+npm run check
+npm test
+```
+
+The browser tests run on an isolated Pi server with sample data. Set `DUO_SHOTS` to a temporary directory to capture screenshots. To include the optional integration test, set `DUO_REMINDERS` to the absolute path of a trusted `bscott.reminders` checkout.
+
+For a device check, launch from the Home Screen, open a long-titled session, type and dismiss the keyboard, rotate with a draft, open Activity, then fold and reopen. Check the system indicators in both landscape directions.
+
+## License
+
+[MIT](LICENSE) © 2026 Brian Scott.
