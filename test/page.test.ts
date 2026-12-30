@@ -28,7 +28,7 @@ it("touch landscape: drawer, native model controls, reminders, split/focus, keyb
 		await page.open(`/w/${pi}/${workspace}/${session}`);
 		await b.wait(`document.querySelector('[data-duo-switch]') && document.querySelector('[data-composer-send]')`);
 		const yes = async (expression: string) => assert.equal(await b.evaluate(expression), true, expression);
-		await yes(`${frame}.right===867 && ${rail}.width===0 && ${footer}.height===0`);
+		await yes(`${box("[data-title-bar]")}.right===867 && ${rail}.width===0 && ${footer}.height===0`);
 		await yes(`${field}.height<=62 && ${box("[data-composer-send]")}.height>=44`);
 		await b.click("[data-duo-menu]");
 		await yes(`${rail}.width>=300`);
@@ -52,17 +52,21 @@ it("touch landscape: drawer, native model controls, reminders, split/focus, keyb
 		await b.wait(`document.querySelector('[data-duo-due]')`);
 		await yes(`${box('aside[aria-label="Due reminders"]')}.width===0`);
 		await shot("focus");
+		await yes(
+			`${box("[data-transcript-scroller]")}.right<=867 && ${field}.width>880 && ${field}.right>900 && ${field}.top>220`,
+		);
 		await b.click("[data-duo-due]");
 		await b.wait(`!document.querySelector('[data-duo-due]')`);
 		await b.type("[data-message]", draft);
 		await b.evaluate(
 			`Object.defineProperty(visualViewport,'height',{value:320,configurable:true});visualViewport.dispatchEvent(new Event('resize'))`,
 		);
-		await yes(`${frame}.height===320 && ${field}.bottom<=320`);
+		await yes(`${frame}.height===320 && ${field}.bottom<=320 && ${field}.right<=867`);
 		await b.evaluate(`delete visualViewport.height;visualViewport.dispatchEvent(new Event('resize'))`);
 		await b.click("[data-duo-switch]");
 		await b.wait(`document.querySelector('[data-duo-activity]')`);
 		await shot("split");
+		await yes(`${box("[data-duo-activity]")}.right<=867 && ${frame}.right===867`);
 		await yes(`${chat}.width>400 && ${chat}.width<600 && ${box("[data-duo-activity]")}.width>250`);
 		await b.click("[data-duo-switch]");
 		await b.wait(`document.querySelector('[data-duo-focus][data-coding-area=transcript]')`);
@@ -105,7 +109,9 @@ it("Home Screen: stale cover screen, no coarse pointer, alternate viewport, pers
 		await page.open(`/w/${pi}/${workspace}/${session}`);
 		await b.wait(`document.querySelector('[data-composer-send]')`);
 		assert.equal(
-			await b.evaluate(`!!document.querySelector('[data-duo-menu]') && ${rail}.width===0 && ${frame}.right===867`),
+			await b.evaluate(
+				`!!document.querySelector('[data-duo-menu]') && ${rail}.width===0 && ${box("[data-title-bar]")}.right===867`,
+			),
 			true,
 		);
 		await b.size({ width: 820, height: 595, phone: false });

@@ -4,7 +4,7 @@ Open Coding on the unfolded inner screen. In landscape tap **☰** or swipe in f
 
 This web-only plugin uses Pi Roam 1.12's title bar, page hold, agent read and session side pane APIs. It does not patch Pi, store conversation data or need new permissions. The presentation layer also relies on Coding’s DOM data attributes, Elanor's composer structure and the optional bscott.reminders notice. Re-test these with new Pi releases. Native pane placement still applies (e.g. terminals may open below). Activity is a normal tab; close it with × if you do not want it restored. The drawer gesture is best effort where Safari reserves edge gestures.
 
-Detection uses the usable window, touch capabilities, Home Screen mode and display hints. If the device reports an unexpected size, tap **Duo** in the title bar to turn the layout on or off for that browser. A similarly sized touch display can match. Full-width standalone landscape reserves a fallback right gutter for iOS; already inset windows do not get a second gutter. The OS controls any space outside the web viewport.
+Detection uses the usable window, touch capabilities, Home Screen mode and display hints. If the device reports an unexpected size, tap **Duo** in the title bar to turn the layout on or off for that browser. A similarly sized touch display can match. On a full landscape display, the start screen and Focus composer use the available width below the status indicators. Headers and scrolling messages stay inset. With the keyboard open or multiple panes visible, the entire layout stays within the safe area. Already inset windows do not get a second gutter. The OS controls any space outside the web viewport.
 
 ## Local install and testing
 

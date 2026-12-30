@@ -99,8 +99,52 @@ html[data-duo="compact"] [data-coding-strip] button {
 html[data-duo="wide"] [data-frame]:has([data-coding-app="desktop"]) {
 	--title-row-block-size: 48px;
 	/* In a pre-inset window there is no second gutter. Full-width Home Screen windows can report a zero right inset. */
-	margin-right: max(env(safe-area-inset-right, 0px), var(--duo-island, 0px));
+	--duo-edge: max(env(safe-area-inset-right, 0px), var(--duo-island, 0px));
+	margin-right: var(--duo-edge);
 	margin-left: env(safe-area-inset-left, 0px);
+}
+/* The landscape status cluster ends near y=205. At full height the dock and start
+ * field are below it. Let the canvas reach the edge, keeping only the header,
+ * tabs and scrolling transcript inset. Arbitrary split panes stay in the safe frame. */
+@media (min-width: 920px) and (min-height: 540px) {
+	html[data-duo="wide"]:not([data-duo-keyboard])
+		[data-frame]:has([data-coding-app="desktop"] > main):is(
+			:has([data-duo-focus][data-coding-area="transcript"]),
+			:has([data-coding-start], [data-coding-project]):not(:has([data-coding-session]))
+		) {
+		margin-right: 0;
+		--duo-clear: var(--duo-edge);
+	}
+	html[data-duo="wide"] [data-frame]:has([data-coding-app="desktop"]) > [data-title-bar][data-top-bar="row"],
+	html[data-duo="wide"] [data-duo-focus][data-coding-area="transcript"] [data-pane="transcript"] [data-transcript] {
+		max-inline-size: calc(100% - var(--duo-clear, 0px));
+		margin-right: var(--duo-clear, 0px);
+	}
+	html[data-duo="wide"]
+		[data-duo-focus][data-coding-area="transcript"]
+		[data-title-row="down"]
+		[data-pane-tabs]:not([data-pane-solo="transcript"]) {
+		margin-right: var(--duo-clear, 0px);
+	}
+	/* Widen only the input column, never the readable line length of messages. */
+	html[data-duo="wide"]:not([data-duo-keyboard]) [data-duo-focus][data-coding-area="transcript"]
+		[data-pane="transcript"]
+		div:has(> [data-main-foot]),
+	html[data-duo="wide"]:not([data-duo-keyboard])
+		:is([data-coding-start], [data-coding-project])
+		div:has(> [data-coding-start-composer]) {
+		max-inline-size: calc(100% - 32px);
+	}
+	html[data-duo="wide"]:not([data-duo-keyboard]) :is([data-coding-start], [data-coding-project]) > div:first-child {
+		padding-block-start: clamp(24px, calc(45cqb - 195px), 112px);
+	}
+	html[data-duo="wide"]
+		:is([data-coding-start], [data-coding-project])
+		[data-coding-start-composer]
+		> div:has(> [data-coding-start-places]) {
+		align-self: center;
+		max-inline-size: calc(100vw - 2 * var(--duo-clear, 0px) - 24px);
+	}
 }
 @media (display-mode: standalone) and (min-width: 920px), (display-mode: fullscreen) and (min-width: 920px) {
 	html[data-duo="wide"] {
